@@ -4,7 +4,7 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
-import org.springframework.ai.chat.memory.InMemoryChatMemoryRepository;
+import org.springframework.ai.chat.memory.repository.jdbc.JdbcChatMemoryRepository;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.stereotype.Service;
 
@@ -16,10 +16,12 @@ public class AdvisorService {
     private final ChatClient chatClient;
     private final ChatMemory chatMemory;
 
-    public AdvisorService(ChatClient.Builder chatClientBuilder) {
-        // 1. Create a ChatMemory store (MessageWindow keeps the last 10 messages in memory)
+    public AdvisorService(
+            ChatClient.Builder chatClientBuilder,
+            JdbcChatMemoryRepository jdbcChatMemoryRepository) {
+        // 1. Persist the last 10 messages per conversation in PostgreSQL
         this.chatMemory = MessageWindowChatMemory.builder()
-                .chatMemoryRepository(new InMemoryChatMemoryRepository())
+                .chatMemoryRepository(jdbcChatMemoryRepository)
                 .maxMessages(10)
                 .build();
 
@@ -47,5 +49,9 @@ public class AdvisorService {
                 .advisors(advisorSpec -> advisorSpec.param(CONVERSATION_ID, conversationId))
                 .call()
                 .content();
+    }
+
+    public void clearSession(String conversationId) {
+        chatMemory.clear(conversationId);
     }
 }

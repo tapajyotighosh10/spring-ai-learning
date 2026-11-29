@@ -35,6 +35,7 @@ public class UserSessionController {
 
     @DeleteMapping("/{userId}")
     public String clearSession(@PathVariable String userId) {
-        return "Session-ready endpoint for user: " + userId;
+        advisorService.clearSession(userId);
+        return "Cleared session for user: " + userId;
     }
 }
