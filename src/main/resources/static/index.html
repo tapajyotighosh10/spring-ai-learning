@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Spring AI Real-Time Streaming Demo</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; background: #0f172a; color: #f8fafc; }
+        h1 { color: #38bdf8; }
+        .input-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        input[type="text"] { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 16px; }
+        button { padding: 12px 24px; border-radius: 8px; border: none; background: #0284c7; color: white; font-weight: bold; cursor: pointer; font-size: 16px; }
+        button:hover { background: #0369a1; }
+        #output { padding: 20px; border-radius: 8px; background: #1e293b; border: 1px solid #334155; min-height: 150px; font-size: 16px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+        .cursor { display: inline-block; width: 8px; height: 18px; background: #38bdf8; margin-left: 4px; animation: blink 1s infinite; vertical-align: middle; }
+        @keyframes blink { 0%, 50% { opacity: 1; } 50.1%, 100% { opacity: 0; } }
+    </style>
+</head>
+<body>
+    <h1>⚡ Spring AI Live Streaming</h1>
+    <p>Watch tokens stream from Gemini in real-time:</p>
+    
+    <div class="input-group">
+        <input type="text" id="promptInput" value="Tell me a creative story about a clockmaker and a magical watch" />
+        <button id="sendBtn" onclick="startStream()">Stream Live</button>
+    </div>
+
+    <div id="output"><span id="text"></span><span id="cursor" class="cursor" style="display:none;"></span></div>
+
+    <script>
+        let eventSource = null;
+
+        function startStream() {
+            const prompt = document.getElementById('promptInput').value;
+            const textElement = document.getElementById('text');
+            const cursor = document.getElementById('cursor');
+            const sendBtn = document.getElementById('sendBtn');
+
+            textElement.innerText = '';
+            cursor.style.display = 'inline-block';
+            sendBtn.disabled = true;
+
+            if (eventSource) {
+                eventSource.close();
+            }
+
+            // Connect to our Spring AI SSE endpoint
+            const url = '/api/stream?message=' + encodeURIComponent(prompt);
+            eventSource = new EventSource(url);
+
+            eventSource.onmessage = function(event) {
+                // Instantly append each token as it arrives from the AI
+                textElement.innerText += event.data;
+            };
+
+            eventSource.onerror = function(err) {
+                // Stream finished or connection closed
+                eventSource.close();
+                cursor.style.display = 'none';
+                sendBtn.disabled = false;
+            };
+        }
+    </script>
+</body>
+</html>
+
